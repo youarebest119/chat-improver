@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Gmail Test Extension</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div id="container">
+    <!-- Input Section -->
+    <div id="input-section">
+      <input id="message" placeholder="Type a message..." />
+      <button id="submit">Submit</button>
+    </div>
+
+    <!-- Display Section -->
+    <div id="display-section" class="hidden">
+      <h3>Saved Message</h3>
+      <p id="saved-value" ></p>
+      <button id="edit">Edit</button>
+    </div>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

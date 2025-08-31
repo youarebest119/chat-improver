@@ -1,169 +1,259 @@
-console.log("✅ Gmail Extension Loaded!");
+let API_KEY = "";
 
 window.addEventListener("load", () => {
     const div = document.createElement("div");
+    chrome.storage.local.get("savedValue", (data) => {
+        if (data.savedValue) {
+            API_KEY = data.savedValue;
+        }
+    });
     div.innerHTML = `
-   <style>
-    /* Floating box container */
-    .list p {
-        cursor: pointer;
-        background-color: transparent;
-        outline: none;
-        padding: 4px;
-        border: 1px solid #0000001A;
-    }
-    .chat-box * {
-        box-sizing: border-box;
-    }
-    .chat-box {
-      position: fixed;
-      bottom: 20px;
-      right: 20px;
-      width: 50px;
-      background: #fff;
-      border: 1px solid #ccc;
-      border-radius: 12px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-      overflow: hidden;
-      z-index: 10000;
-      transition: 200ms ease-in-out;
-      height: 50px;
-      font-family: sans-serif;
-    }
+         <style>
+        @import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400..700;1,400..700&display=swap');
 
-    .chat-header {
-      background: #3377FF;
-      color: #fff;
-      padding: 10px;
-      text-align: center;
-      cursor: pointer;
-      user-select: none;
-    }
+        .custom_chat_improver * {
+            font-family: "Instrument Sans", sans-serif;
+            box-sizing: border-box;
+            padding: 0;
+            margin: 0;
+        }
 
-    .chat-content {
-      max-height: 0;
-      overflow: auto;
-      transition: max-height 0.3s ease;
-      padding: 0 10px;
-    }
-    .chat-box.open {
-        height: 280px;
-        width: 280px;
-    }
-    .chat-box.open .chat-content {
-      max-height: 230px;
-      padding: 10px;
-    }
+        .custom_chat_improver *:not(.chat_box_toggle) {
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
 
-    .chat-input {
-      display: flex;
-      margin-top: 10px;
-    }
+        .custom_chat_improver {
+            position: fixed;
+            right: 20px;
+            z-index: 9999999;
+            bottom: 20px;
+            border: 2px solid #eee;
+            background-color: white;
+            width: 40px;
+            height: 40px;
+            transition: all 0.6s cubic-bezier(0.77, 0, 0.175, 1);
+            overflow: hidden;
+            border-radius: 50px;
+        }
 
-    .chat-input input {
-      flex: 1;
-      padding: 6px;
-      border: 1px solid #ccc;
-      border-radius: 6px 0 0 6px;
-      outline: none;
-    }
+        .custom_chat_improver::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
 
-    .chat-input button {
-      padding: 6px 12px;
-      border: none;
-      background: #3377FF;
-      color: #fff;
-      border-radius: 0 6px 6px 0;
-      cursor: pointer;
-      transition: background 0.2s;
-      position: relative;
-    }
+        .custom_chat_improver .chat_box_toggle {
+            position: absolute;
+            top: -2px;
+            opacity: 1;
+            right: -2px;
+            z-index: 100;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            outline: none;
+            background-color: transparent;
+            border-radius: 50px;
+            cursor: pointer;
+            margin-left: auto;
+            display: block;
+        }
 
-    .chat-input button.loading {
-      pointer-events: none;
-      opacity: 0.7;
-    }
+        .custom_chat_improver #chatBox {
+            display: flex;
+            align-items: flex-end;
+            padding: 10px;
+        }
 
-    .chat-input button.loading::after {
-      content: '';
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      width: 14px;
-      height: 14px;
-      margin: -7px 0 0 -7px;
-      border: 2px solid #fff;
-      border-top: 2px solid transparent;
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
-    }
+        .custom_chat_improver #chatBox textarea {
+            width: 100%;
+            height: 100px;
+            border: 1px solid #eee;
+            outline: none;
+            border-radius: 10px;
+            font-size: 13px;
+            resize: none;
+            padding: 10px;
+        }
 
-    @keyframes spin {
-      0% { transform: rotate(0deg); }
-      100% { transform: rotate(360deg); }
-    }
-   </style>
+        .custom_chat_improver #chatBox button {
+            border: none;
+            outline: none;
+            background-color: #4caf50;
+            position: relative;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 10px;
+            margin-left: 10px;
+            cursor: pointer;
+        }
 
-   <div class="chat-box" id="chatBox">
-     <div class="chat-header">💬</div>
-     <div class="chat-content">
-       <div class="chat-input">
-         <textarea style="display: none;" type="text" placeholder="Type a message..." rows="10"></textarea>
-         <div contenteditable placeholder="Do" id="message" style="height: 200px; width: 200px; border: 1px solid black; padding: 10px; border-radius: 10px; outline: none;"></div>
-         <button style="margin-left: 10px">Send</button>
-       </div>
-       <div class="list"></div>
-       <div class="tone-buttons" style="display: none;">
-         <button>Tone 1</button>
-         <button>Tone 2</button>
-         <button>Tone 3</button>
-         <button>Tone 4</button>
-         <button>Tone 5</button>
-       </div>
-     </div>
-   </div>
+        .custom_chat_improver .suggestions {
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .custom_chat_improver .suggestions p {
+            color: #333;
+            background-color: #efffff;
+            border: 1px solid #f5f5f5;
+            padding: 10px;
+            border-radius: 10px;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        /* Active (expanded) state */
+        .custom_chat_improver.active {
+            width: 300px;
+            height: 200px;
+            border-radius: 20px;
+            overflow: clip auto;
+        }
+
+        .custom_chat_improver.active *:not(.chat_box_toggle) {
+            opacity: 1;
+        }
+
+        
+        /* Loading state */
+        .custom_chat_improver #chatBox button.loading {
+        color: transparent;   /* hide text */
+        pointer-events: none; /* prevent double click */
+        opacity: 0.8;
+        }
+
+        .custom_chat_improver #chatBox button.loading::after {
+            content: "";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 16px;
+            height: 16px;
+            margin: -8px 0 0 -8px;
+            border: 2px solid white;
+            border-top: 2px solid transparent;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+            /* Spin animation */
+        @keyframes spin {
+            0%   { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+.custom_chat_improver .error {
+color: red;
+font-size: 12px;
+margin-bottom: 5px;
+padding: 10px;
+}
+.custom_chat_improver .error:empty {
+display: none;
+}
+    </style>
+
+   <div class="custom_chat_improver">
+   <div class="error"></div>
+        <button id="toggler" class="chat_box_toggle">
+            💭
+        </button>
+        <div id="chatBox">
+            <textarea name="message" id="message" placeholder="Enter you message"></textarea>
+            <button type="button">Fix</button>
+        </div>
+        <div class="suggestions"></div>
+    </div>
   `;
     document.body.append(div);
 
+
     // ✅ Attach JS
     const chatBox = document.getElementById("chatBox");
-    const header = chatBox.querySelector(".chat-header");
-    const submitButton = chatBox.querySelector(".chat-input button");
-    const input = chatBox.querySelector(".chat-input #message");
-    const list = chatBox.querySelector(".list");
+    const submitButton = chatBox.querySelector("#chatBox button");
+    const input = chatBox.querySelector("#chatBox #message");
+    const list = document.querySelector(".custom_chat_improver .suggestions");
+    const errorMsg = document.querySelector(".custom_chat_improver .error");
 
-    header.addEventListener("click", () => {
-        chatBox.classList.toggle("open");
-        if (chatBox.classList.contains("open")) {
+    // ui animation
+    document.querySelector(".custom_chat_improver #toggler").addEventListener("click", () => {
+        const box = document.querySelector(".custom_chat_improver");
+        const toggleBtn = document.querySelector(".custom_chat_improver #toggler");
+
+        if (box.classList.contains("active")) {
+            box.classList.remove("active");
+            toggleBtn.textContent = "💭"; // collapsed state
+            list.innerHTML = "";
+            input.value = "";
+            errorMsg.textContent = "";
+        } else {
+            box.classList.add("active");
+            toggleBtn.textContent = "❌"; // expanded state
             input.focus();
         }
     });
 
     submitButton.addEventListener("click", async () => {
-        const message = input.innerText;
+        const message = input.value.trim();
         if (!message) return;
 
         submitButton.classList.add("loading");
-        let suggestion = await fixWithGemini(message);
-        suggestion = suggestion.match(/```(?:json|JSON)?\s*([\s\S]*?)\s*```/)
-        submitButton.classList.remove("loading");
-        suggestion = JSON.parse(suggestion[1]);
-        if (suggestion) {
-            // input.value = suggestion;
-            input.innerHTML = suggestion["correctAnswer"];
-            list.innerHTML = `
-                <p>${suggestion["alternativeText"]}</p>
-                <p>${suggestion["whatElseItCouldBe"]}</p>
-            `
-        } else {
-            alert("Failed to get suggestion 😢");
+
+
+        try {
+            let suggestion = await fixWithGemini(message);
+
+            // Try to extract JSON inside triple backticks
+            let match = suggestion.match(/```(?:json|JSON)?\s*([\s\S]*?)\s*```/);
+
+            let parsed = null;
+            if (match) {
+                try {
+                    parsed = JSON.parse(match[1]);
+                } catch (e) {
+                    errorMsg.textContent = "Failed to parse AI response, please try again.";
+                    console.error("❌ JSON parse failed:", e, match[1]);
+                }
+            }
+
+            // If parsing fails, fallback: try direct parse of entire response
+            if (!parsed) {
+                try {
+                    parsed = JSON.parse(suggestion);
+                } catch (e) {
+                    errorMsg.textContent = "Failed to parse AI response, please try again.";
+                    console.warn("Fallback also failed, raw text used:", suggestion);
+                }
+            }
+
+            submitButton.classList.remove("loading");
+
+            if (parsed) {
+                input.value = parsed["correctAnswer"] ?? "";
+                list.innerHTML = `
+            <p>${parsed["alternativeText"] ?? ""}</p>
+            <p>${parsed["whatElseItCouldBe"] ?? ""}</p>
+        `;
+            } else {
+                errorMsg.textContent = "Failed to parse suggestion 😢";
+            }
+        } catch (err) {
+            errorMsg.textContent = "Something went wrong 😢";
+            console.error("Gemini request error:", err);
+            submitButton.classList.remove("loading");
         }
+
     });
 
     // ✅ Gemini API call
     async function fixWithGemini(text) {
+        const apiKey = API_KEY;
         try {
-            const apiKey = API_KEY; // TODO: replace securely
             const resp = await fetch(
                 `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
                 {
@@ -185,6 +275,8 @@ you will reply them with rewriting the input they (students) gave you and return
   whatElseItCouldBe: string,
 }
 
+and make sure the alternativeText and whatElseItCouldBe are different from correctAnswer and do not have suggestions text like "it could be written as ..."
+
 For example
 student will give you "type a message..."
 Your response will be
@@ -204,11 +296,15 @@ Input: "${text}"
                     }),
                 }
             );
-
+            if (!resp.ok) {
+                errorMsg.textContent = "API request failed, please check your API key and network.";
+                throw new Error(`API error: ${resp.status} ${resp.statusText}`);
+            }
             const data = await resp.json();
             return data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
         } catch (e) {
             console.error("Gemini error:", e);
+            errorMsg.textContent = "API request failed, please check your API key and network.";
             return null;
         }
     }
