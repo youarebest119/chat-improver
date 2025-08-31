@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Gmail Test Extension",
+  "name": "Smart English Rewriter",
   "version": "1.0",
-  "description": "Test extension that logs to console on Gmail.",
+  "description": "Rewrite your English sentences instantly into clear, professional, or teacher-like language while browsing Gmail or any website.",
   "action": {
     "default_popup": "popup.html"
   },
